@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ai_chat
+      POSTGRES_USER: ai_chat
+      POSTGRES_PASSWORD: ai_chat_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d
+    networks:
+      - ai-chat-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ai-chat-network
+
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ai_chat
+      - DB_USER=ai_chat
+      - DB_PASSWORD=ai_chat_password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=secret
+      - VOLCANO_AI_API_KEY=87ee8fce-e1fe-4afa-8ca4-5fe4d8371721
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - ai-chat-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8080
+    depends_on:
+      - backend
+    networks:
+      - ai-chat-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  ai-chat-network:
+    driver: bridge
